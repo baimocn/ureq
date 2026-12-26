@@ -466,16 +466,6 @@ mod tests {
     use super::*;
     use std::io::{SeekFrom, Write};
 
-    fn temp_file(name: &str, contents: &[u8]) -> (std::path::PathBuf, File) {
-        let path =
-            std::env::temp_dir().join(format!("ureq-send-body-{}-{name}", std::process::id()));
-        let mut file = File::create(&path).unwrap();
-        file.write_all(contents).unwrap();
-        drop(file);
-        let file = File::open(&path).unwrap();
-        (path, file)
-    }
-
     #[test]
     fn file_body_size_counts_from_current_position() {
         let (path, mut file) = temp_file("seeked", b"0123456789");
@@ -500,6 +490,16 @@ mod tests {
         assert!(matches!(body.body_mode(), Ok(BodyMode::LengthDelimited(0))));
 
         let _ = std::fs::remove_file(path);
+    }
+
+    fn temp_file(name: &str, contents: &[u8]) -> (std::path::PathBuf, File) {
+        let path =
+            std::env::temp_dir().join(format!("ureq-send-body-{}-{name}", std::process::id()));
+        let mut file = File::create(&path).unwrap();
+        file.write_all(contents).unwrap();
+        drop(file);
+        let file = File::open(&path).unwrap();
+        (path, file)
     }
 
     #[cfg(unix)]
