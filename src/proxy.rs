@@ -722,15 +722,7 @@ impl NoProxyEntry {
                     .collect::<String>()
                     .to_ascii_lowercase(),
             ),
-            // A trailing dot is the root label of the same FQDN, so
-            // `example.com.` is an exact host, not a prefix pattern that
-            // would also match `example.com.evil.com`.
-            _ => Self::ExactHost(
-                exact_host(u)
-                    .strip_suffix('.')
-                    .unwrap_or_else(|| exact_host(u))
-                    .to_ascii_lowercase(),
-            ),
+            _ => Self::ExactHost(exact_host(u).to_ascii_lowercase()),
         };
         Some(entry)
     }
@@ -740,7 +732,6 @@ impl NoProxyEntry {
             NoProxyEntry::MatchAll => true,
             NoProxyEntry::ExactHost(pattern) => {
                 let host = exact_host(host);
-                let host = host.strip_suffix('.').unwrap_or(host);
                 // Fast path: if host is already lowercase, do direct comparison
                 if host.chars().all(|c| !c.is_ascii_uppercase()) {
                     pattern == host
@@ -784,7 +775,7 @@ fn exact_host(host: &str) -> &str {
     if host.starts_with('[') && host.contains(':') {
         return strip_ipv6_brackets(host);
     }
-    host
+    host.strip_suffix('.').unwrap_or(host)
 }
 
 #[cfg(test)]
@@ -997,6 +988,14 @@ mod tests {
             assert!(!no_proxy.is_no_proxy("example.com.evil.com"), "{entry}");
             assert!(!no_proxy.is_no_proxy("api.example.com"), "{entry}");
         }
+    }
+
+    #[test]
+    fn no_proxy_explicit_prefix() {
+        let no_proxy = NoProxy::parse_env("example.com.*,192.168.*");
+        assert!(no_proxy.is_no_proxy("example.com.test"));
+        assert!(no_proxy.is_no_proxy("192.168.1.1"));
+        assert!(!no_proxy.is_no_proxy("example.com"));
     }
 
     #[test]
