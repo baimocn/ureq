@@ -380,7 +380,10 @@ fn lazy_file_size(file: &File) -> Result<Option<u64>, Error> {
     let Ok(position) = file.stream_position() else {
         return Ok(None);
     };
-    Ok(Some(metadata.len().saturating_sub(position)))
+
+    let file_len = metadata.len();
+    let remaining = file_len.saturating_sub(position);
+    Ok(Some(remaining))
 }
 
 impl Private for &TcpStream {}
